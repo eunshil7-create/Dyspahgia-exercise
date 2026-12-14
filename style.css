@@ -1,0 +1,191 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  background-color: #f3f7f4;
+  color: #111827;
+  padding: 16px;
+}
+
+.app-container {
+  max-width: 680px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 3px solid #1b4332;
+  border-radius: 20px;
+  padding: 24px 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+h1 { font-size: 28px; color: #1b4332; margin: 0 0 12px; text-align: center; }
+h2 { font-size: 24px; color: #111827; margin: 0 0 12px; text-align: center; }
+p  { font-size: 19px; line-height: 1.5; white-space: pre-line; }
+
+.notice {
+  background: #eef6f0;
+  border-left: 5px solid #1b4332;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #1b4332;
+  margin: 16px 0;
+  white-space: pre-line;
+}
+
+.error-bar {
+  background: #fef2f2;
+  border: 2px solid #dc2626;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  margin: 10px 0;
+  padding: 14px;
+  font-size: 21px;
+  font-weight: bold;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  background-color: #1b4332;
+  color: #ffffff;
+}
+
+.btn:hover { background-color: #2d6a4f; }
+.btn-secondary { background-color: #e5e7eb; color: #111827; }
+.btn-outline {
+  background-color: #ffffff;
+  color: #1b4332;
+  border: 2px solid #1b4332;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* 교육 퀴즈 및 단계 카드 */
+.quiz-box, .step-card {
+  background: #f9fafb;
+  border: 2px solid #d1d5db;
+  border-radius: 14px;
+  padding: 18px;
+  margin: 14px 0;
+}
+
+.badge {
+  display: inline-block;
+  background: #1b4332;
+  color: #ffffff;
+  font-size: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.explanation {
+  background: #fffbeb;
+  border: 2px solid #d97706;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 18px;
+  margin-top: 12px;
+}
+
+/* 카메라 영역 */
+.camera-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #111827;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.camera-wrap video,
+.camera-wrap canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* 거울 모드 */
+}
+
+.metric-panel {
+  position: absolute;
+  top: 10px; right: 10px;
+  background: rgba(17, 24, 39, 0.8);
+  color: #fde047;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  z-index: 5;
+}
+
+.progress-wrap {
+  width: 100%;
+  height: 22px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #16a34a;
+  transition: width 0.1s linear;
+}
+
+.rep-counter {
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: #1b4332;
+  margin: 8px 0;
+}
+
+.status-text {
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  min-height: 30px;
+  color: #b45309;
+}
+
+.slider-box {
+  background: #fef3c7;
+  border: 2px solid #d97706;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 12px;
+  font-size: 17px;
+}
+
+.slider-box input[type="range"] {
+  width: 100%;
+  height: 32px;
+}
+
+.hidden { display: none; }
+
+@media (min-width: 768px) {
+  .app-container { padding: 32px 28px; }
+  h1 { font-size: 32px; }
+  p  { font-size: 21px; }
+}

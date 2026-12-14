@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>안전한 삼킴 교육 & 운동 코치</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-container">
+    <!-- 1. 시작 화면 -->
+    <section id="screen-start">
+      <h1 id="app-title"></h1>
+      <p id="app-subtitle" style="text-align:center;"></p>
+      <div id="app-disclaimer" class="notice"></div>
+      <button class="btn" id="btn-go-edu">1단계: 연하장애 교육자료 보기 (11+6문항)</button>
+      <button class="btn btn-outline" id="btn-go-ex">2단계: 카메라 운동 바로 시작 (10회)</button>
+    </section>
+
+    <!-- 2. 교육 화면 (인식도 11문항 + 자가관리 6단계) -->
+    <section id="screen-edu" class="hidden">
+      <h1>연하장애 교육자료</h1>
+      <div class="btn-row">
+        <button class="btn" id="tab-quiz">인식도 퀴즈 (11)</button>
+        <button class="btn btn-secondary" id="tab-guide">관리 6단계</button>
+      </div>
+
+      <!-- 인식도 11문항 -->
+      <div id="edu-quiz-area">
+        <div class="quiz-box">
+          <span class="badge" id="quiz-cat"></span>
+          <p id="quiz-q" style="font-weight:bold;"></p>
+          <div class="btn-row">
+            <button class="btn" id="btn-ans-yes">예 (O)</button>
+            <button class="btn btn-outline" id="btn-ans-no">아니오 (X)</button>
+          </div>
+          <div id="quiz-exp" class="explanation hidden"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="btn-prev-q">이전 문항</button>
+          <button class="btn" id="btn-next-q">다음 문항</button>
+        </div>
+      </div>
+
+      <!-- 식사 전·중·후 6단계 -->
+      <div id="edu-guide-area" class="hidden"></div>
+
+      <button class="btn" id="btn-edu-to-ex" style="margin-top:16px;">카메라 운동 시작하기 (10회)</button>
+      <button class="btn btn-secondary" id="btn-edu-home">처음으로</button>
+    </section>
+
+    <!-- 3. 카메라 운동 화면 -->
+    <section id="screen-exercise" class="hidden">
+      <h2 id="ex-title"></h2>
+      <p id="ex-guide" style="text-align:center;"></p>
+
+      <div id="error-bar" class="error-bar hidden"></div>
+
+      <div class="camera-wrap">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <div class="metric-panel" id="metric-panel">수치 0.00 / 목표 0.35</div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-fill" id="hold-bar"></div>
+      </div>
+
+      <div class="rep-counter" id="rep-counter">완료: 0 / 10회</div>
+      <div class="status-text" id="status-text">카메라 준비 중...</div>
+
+      <button class="btn btn-outline" id="btn-calibrate">현재 자세로 기준 맞추기 (영점)</button>
+
+      <div class="slider-box">
+        <label for="target-slider">
+          <strong>목표치 조절:</strong> <span id="target-val">0.35</span>
+          (운동이 너무 어렵거나 쉬우면 조절해 보세요)
+        </label>
+        <input type="range" id="target-slider" min="0.10" max="0.80" step="0.05" value="0.35" />
+      </div>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn btn-secondary" id="btn-ex-home">중단하기</button>
+        <button class="btn" id="btn-next-ex">다음 운동</button>
+      </div>
+    </section>
+
+    <!-- 4. 결과 화면 -->
+    <section id="screen-result" class="hidden">
+      <h1>오늘도 해내셨어요!</h1>
+      <div id="result-list" class="quiz-box"></div>
+      <div class="notice">이 결과는 현재 기기 화면에만 표시되며 외부로 저장·전송되지 않습니다.</div>
+      <button class="btn" id="btn-res-home">처음으로 돌아가기</button>
+    </section>
+  </main>
+
+  <script src="exercises.js"></script>
+  <script type="module">
+    import { RepJudge } from "./judge.js";
+    import { initFaceModel, startCamera, stopCamera, resetBaseline, startDetectionLoop } from "./camera.js";
+
+    const screens = ["screen-start", "screen-edu", "screen-exercise", "screen-result"];
+    function showScreen(id) {
+      screens.forEach((s) => document.getElementById(s).classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    // 시작 화면 초기화
+    document.getElementById("app-title").textContent = APP_INFO.title;
+    document.getElementById("app-subtitle").textContent = APP_INFO.subtitle;
+    document.getElementById("app-disclaimer").textContent = APP_INFO.disclaimer;
+
+    // 교육 화면(11문항 + 6단계)
+    let quizIdx = 0;
+    function renderQuiz() {
+      const q = AWARENESS_QUIZ[quizIdx];
+      document.getElementById("quiz-cat").textContent = `${q.category} · ${quizIdx + 1} / ${AWARENESS_QUIZ.length}`;
+      document.getElementById("quiz-q").textContent = q.question;
+      const exp = document.getElementById("quiz-exp");
+      exp.classList.add("hidden");
+      exp.textContent = "";
+    }
+
+    function answerQuiz(userAns) {
+      const q = AWARENESS_QUIZ[quizIdx];
+      const exp = document.getElementById("quiz-exp");
+      const prefix = userAns === q.answer ? "✅ 정답입니다! " : "💡 확인해 보세요! ";
+      exp.textContent = prefix + q.explanation;
+      exp.classList.remove("hidden");
+    }
+
+    function renderGuide() {
+      const box = document.getElementById("edu-guide-area");
+      box.innerHTML = "";
+      MANAGEMENT_STEPS.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "step-card";
+        card.innerHTML = `<span class="badge">${item.stage}</span><p style="font-weight:bold;margin:4px 0;">${item.title}</p><p style="margin:4px 0;">${item.desc}</p>`;
+        box.appendChild(card);
+      });
+    }
+
+    document.getElementById("btn-ans-yes").onclick = () => answerQuiz(true);
+    document.getElementById("btn-ans-no").onclick = () => answerQuiz(false);
+    document.getElementById("btn-prev-q").onclick = () => {
+      quizIdx = (quizIdx - 1 + AWARENESS_QUIZ.length) % AWARENESS_QUIZ.length;
+      renderQuiz();
+    };
+    document.getElementById("btn-next-q").onclick = () => {
+      quizIdx = (quizIdx + 1) % AWARENESS_QUIZ.length;
+      renderQuiz();
+    };
+
+    document.getElementById("tab-quiz").onclick = () => {
+      document.getElementById("edu-quiz-area").classList.remove("hidden");
+      document.getElementById("edu-guide-area").classList.add("hidden");
+    };
+    document.getElementById("tab-guide").onclick = () => {
+      document.getElementById("edu-quiz-area").classList.add("hidden");
+      document.getElementById("edu-guide-area").classList.remove("hidden");
+    };
+
+    // 카메라 운동 로직
+    let exIdx = 0;
+    let judge = null;
+    let results = [];
+
+    function showError(msg) {
+      const bar = document.getElementById("error-bar");
+      if (msg) {
+        bar.textContent = msg;
+        bar.classList.remove("hidden");
+      } else {
+        bar.classList.add("hidden");
+      }
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (_) {}
+    }
+
+    function loadExercise(index) {
+      exIdx = index;
+      const ex = EXERCISES[exIdx];
+      judge = new RepJudge(ex);
+      resetBaseline();
+
+      document.getElementById("ex-title").textContent = `${exIdx + 1}. ${ex.name}`;
+      document.getElementById("ex-guide").textContent = ex.guide;
+      document.getElementById("rep-counter").textContent = `완료: 0 / ${ex.targetReps}회`;
+      document.getElementById("hold-bar").style.width = "0%";
+      document.getElementById("target-slider").value = ex.target;
+      document.getElementById("target-val").textContent = ex.target.toFixed(2);
+      document.getElementById("metric-panel").textContent = `수치 0.00 / 목표 ${ex.target.toFixed(2)}`;
+    }
+
+    async function beginCameraSession() {
+      results = EXERCISES.map((ex) => ({ name: ex.name, reps: 0, targetReps: ex.targetReps }));
+      loadExercise(0);
+      showScreen("screen-exercise");
+      showError("");
+
+      try {
+        await initFaceModel((txt) => {
+          document.getElementById("status-text").textContent = txt;
+        });
+        const videoEl = document.getElementById("video");
+        const canvasEl = document.getElementById("overlay");
+        await startCamera(videoEl);
+        document.getElementById("status-text").textContent = "얼굴을 화면 가운데로 맞춰 주세요.";
+
+        startDetectionLoop({
+          videoEl,
+          canvasEl,
+          getExerciseId: () => EXERCISES[exIdx].id,
+          onLostFace: () => {
+            judge.resetHold();
+            document.getElementById("hold-bar").style.width = "0%";
+            document.getElementById("status-text").textContent = "얼굴을 화면 가운데로 맞춰 주세요.";
+          },
+          onFrame: (value, nowMs) => {
+            const state = judge.update(value, nowMs);
+            results[exIdx].reps = state.reps;
+            document.getElementById("metric-panel").textContent =
+              `수치 ${value.toFixed(2)} / 목표 ${judge.target.toFixed(2)}`;
+            document.getElementById("rep-counter").textContent =
+              `완료: ${state.reps} / ${judge.targetReps}회`;
+            const pct = Math.min(100, (state.holdElapsed / judge.holdSeconds) * 100);
+            document.getElementById("hold-bar").style.width = `${pct}%`;
+            document.getElementById("status-text").textContent = state.statusText;
+
+            if (state.justCompletedRep) {
+              playBeep();
+            }
+            if (state.finished) {
+              setTimeout(() => goNextExercise(), 900);
+            }
+          }
+        });
+      } catch (err) {
+        showError("카메라를 켤 수 없습니다. 크롬/사파리 브라우저에서 카메라 권한을 허용해 주세요.");
+      }
+    }
+
+    function goNextExercise() {
+      if (exIdx + 1 < EXERCISES.length) {
+        loadExercise(exIdx + 1);
+      } else {
+        stopCamera();
+        const list = document.getElementById("result-list");
+        list.innerHTML = results
+          .map((r) => `<p style="font-weight:bold;">• ${r.name}: ${r.reps} / ${r.targetReps}회</p>`)
+          .join("");
+        showScreen("screen-result");
+      }
+    }
+
+    // 버튼 이벤트 연결
+    document.getElementById("btn-go-edu").onclick = () => {
+      renderQuiz();
+      renderGuide();
+      showScreen("screen-edu");
+    };
+    document.getElementById("btn-go-ex").onclick = beginCameraSession;
+    document.getElementById("btn-edu-to-ex").onclick = beginCameraSession;
+    document.getElementById("btn-edu-home").onclick = () => showScreen("screen-start");
+    document.getElementById("btn-calibrate").onclick = () => {
+      resetBaseline();
+      document.getElementById("status-text").textContent = "현재 자세를 기준으로 맞췄습니다!";
+    };
+    document.getElementById("target-slider").oninput = (e) => {
+      const v = Number(e.target.value);
+      document.getElementById("target-val").textContent = v.toFixed(2);
+      if (judge) judge.setTarget(v);
+    };
+    document.getElementById("btn-next-ex").onclick = goNextExercise;
+    document.getElementById("btn-ex-home").onclick = () => {
+      stopCamera();
+      showScreen("screen-start");
+    };
+    document.getElementById("btn-res-home").onclick = () => showScreen("screen-start");
+  </script>
+</body>
+</html>
